@@ -346,10 +346,6 @@ const findPackage = async (readDescriptor, canonical, directory, name) => {
     const base = basename(directory);
     if (base === 'node_modules') {
       directory = resolveLocation('../', directory);
-      if (parent === directory) {
-        return undefined;
-      }
-      directory = parent;
     }
   }
 };

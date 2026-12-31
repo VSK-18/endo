@@ -374,6 +374,63 @@ const packageDependenciesHookPolicy = {
   },
 };
 
+test('mapNodeModules - does not look for packages in node_modules/node_modules', async t => {
+  /** @type {Record<string, object>} */
+  const descriptors = {
+    'file:///app/package.json': {
+      name: 'app',
+      version: '1.0.0',
+      dependencies: { foo: '^1.0.0' },
+    },
+    'file:///app/node_modules/foo/package.json': {
+      name: 'foo',
+      version: '1.0.0',
+      dependencies: { bar: '^1.0.0', baz: '^1.0.0' },
+    },
+    'file:///app/node_modules/bar/package.json': {
+      name: 'bar',
+      version: '1.0.0',
+    },
+    'file:///app/node_modules/node_modules/bar/package.json': {
+      name: 'bar',
+      version: '2.0.0',
+    },
+    // Found above the directory that contains the first `node_modules`.
+    'file:///node_modules/baz/package.json': {
+      name: 'baz',
+      version: '1.0.0',
+    },
+  };
+  /** @type {string[]} */
+  const probed = [];
+  /** @type {any} */
+  const readPowers = {
+    maybeRead: async (/** @type {string} */ location) => {
+      probed.push(location);
+      return location in descriptors
+        ? new TextEncoder().encode(JSON.stringify(descriptors[location]))
+        : undefined;
+    },
+    canonical: async (/** @type {string} */ location) => location,
+  };
+
+  const { compartments } = await mapNodeModules(
+    readPowers,
+    'file:///app/index.js',
+  );
+
+  t.deepEqual(keys(compartments).sort(), [
+    'file:///app/',
+    'file:///app/node_modules/bar/',
+    'file:///app/node_modules/foo/',
+    'file:///node_modules/baz/',
+  ]);
+  t.deepEqual(
+    probed.filter(location => location.includes('node_modules/node_modules')),
+    [],
+  );
+});
+
 test('mapNodeModules - packageDataHook - called with correct parameters', async t => {
   /** @type {Map<string, any> | undefined} */
   let receivedPackageData;
