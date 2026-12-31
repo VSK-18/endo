@@ -9,11 +9,13 @@
  * @returns {string}
  */
 export const parseExtension = location => {
-  const lastSlash = location.lastIndexOf('/');
+  // The query and fragment are not part of the pathname.
+  const [path] = location.split(/[?#]/, 1);
+  const lastSlash = path.lastIndexOf('/');
   if (lastSlash < 0) {
     return '';
   }
-  const base = location.slice(lastSlash + 1);
+  const base = path.slice(lastSlash + 1);
   const lastDot = base.lastIndexOf('.');
   if (lastDot < 0) {
     return '';
